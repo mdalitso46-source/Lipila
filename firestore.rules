@@ -1,0 +1,13 @@
+rules_version = '2';
+
+// Lipila only talks to Firestore from its own server routes, through the Firebase Admin SDK,
+// which is not subject to these rules. Browsers never read or write the database directly.
+// This matches the old Postgres setup: the tables had no anon or authenticated grants,
+// only the server's own database role could reach them.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

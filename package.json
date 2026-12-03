@@ -9,7 +9,10 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
-    "testnet:evidence": "tsx scripts/verify-testnet.ts"
+    "testnet:evidence": "tsx scripts/verify-testnet.ts",
+    "test:firestore": "npx -y firebase-tools@14 emulators:exec --only firestore --project demo-lipila \"vitest run tests/firestore.test.ts\"",
+    "firestore:import": "tsx scripts/import-to-firestore.ts",
+    "db:export": "tsx scripts/export-postgres.ts"
   },
   "repository": {
     "type": "git",
@@ -19,6 +22,7 @@
   "dependencies": {
     "@netlify/database": "^2.0.3",
     "@stellar/stellar-sdk": "^17.4.0",
+    "firebase-admin": "^13.10.0",
     "lucide-react": "^1.76.0",
     "next": "^15.5.29",
     "pg": "^8.23.1",

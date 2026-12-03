@@ -52,15 +52,16 @@ npm run dev
 
 Open http://localhost:3000. The first sign-in takes a few seconds while Friendbot and the trustline confirm.
 
-Without `DATABASE_URL`, local data is a JSON file in `.data/`. That directory is gitignored. It only works where the process can write to disk.
+Without Firebase or `DATABASE_URL`, local data is a JSON file in `.data/`. That directory is gitignored. It only works where the process can write to disk.
 
 ## Storage
 
 Lipila picks one store at startup:
 
-1. **`DATABASE_URL`** — any Postgres. Tables are created on startup from `netlify/database/migrations/20261119170000_init/migration.sql`.
-2. **`NETLIFY_DB_URL`** — set by Netlify when this app is deployed. `@netlify/database` is a dependency so Netlify Database is provisioned, and the deploy applies the migration. The app does not run `CREATE TABLE` against that database.
-3. **JSON file** — demo fallback for `next dev` on a writable machine. On Netlify, if neither database URL is present, the app stops with an error instead of writing to the read-only filesystem.
+1. **Firebase Firestore** — used when `FIREBASE_SERVICE_ACCOUNT` (or `FIREBASE_PROJECT_ID`) is set. This is the hosted default. The server talks to Firestore through the Firebase Admin SDK; browsers never touch the database, and `firestore.rules` denies all direct client access. Deploy the rules and the composite indexes once with `firebase deploy --only firestore`. See [`docs/FIREBASE-MIGRATION.md`](docs/FIREBASE-MIGRATION.md) for the data model and the import from Postgres.
+2. **`DATABASE_URL`** — any Postgres. Tables are created on startup from `netlify/database/migrations/20261119170000_init/migration.sql`.
+3. **`NETLIFY_DB_URL`** — set by Netlify when Netlify Database is provisioned. The deploy applies the migration. The app does not run `CREATE TABLE` against that database.
+4. **JSON file** — demo fallback for `next dev` on a writable machine. On Netlify, if no database is configured, the app stops with an error instead of writing to the read-only filesystem.
 
 Wallet secrets in every store are ciphertext. Sessions are random tokens; only a hash is stored.
 
@@ -77,7 +78,7 @@ Required before a public pilot:
 - `APP_URL` — the public site URL, used in claim links
 - `SMS_PROVIDER` — `demo` for this sprint. Africa's Talking and Twilio stay in the code for phase 2.
 - `DEMO_MODE` — `true` for the hosted demo. A production build starts with this set and does not need an SMS account.
-- Postgres — Netlify Database (`NETLIFY_DB_URL`, applied from `netlify/database/migrations`) or `DATABASE_URL` for Supabase or any other Postgres. Use Supabase's session pooler on port 5432. Lipila turns on TLS when the URL asks for it.
+- Database — Firebase Firestore (`FIREBASE_SERVICE_ACCOUNT`, the service-account JSON or its base64). Postgres still works as a fallback: Netlify Database (`NETLIFY_DB_URL`) or `DATABASE_URL` for any other Postgres. Lipila turns on TLS when the URL asks for it.
 
 `ANCHOR_HOME_DOMAIN` stays `testanchor.stellar.org` until a Zambian SEP-24 anchor is contracted. Swapping that domain is the integration change.
 
@@ -85,6 +86,7 @@ Required before a public pilot:
 
 ```bash
 npm test
+npm run test:firestore   # Firestore store against the local emulator (needs Java)
 npm run lint
 npm run build
 npm run testnet:evidence
@@ -170,7 +172,7 @@ The code paths exist. These values are not in the repo, and the app runs without
 | --- | --- | --- |
 | Africa's Talking or Twilio keys | Phase 2. Not required for the hosted demo. | Live SMS. The code paths stay behind `SMS_PROVIDER`. |
 | `WALLET_ENCRYPTION_KEY` and `SESSION_SECRET` | Host env | Required in production even when `DEMO_MODE=true` and `SMS_PROVIDER=demo`. Local `next dev` can derive a throwaway key. Production and Netlify do not. |
-| `DATABASE_URL` (Supabase session pooler or any Postgres) or Netlify Database | Host env | Durable accounts and pilot feedback. Local demo uses `.data/lipila.json`. |
+| `FIREBASE_SERVICE_ACCOUNT` (Firestore), or `DATABASE_URL` / Netlify Database (Postgres) | Host env | Durable accounts and pilot feedback. Local demo uses `.data/lipila.json`. |
 | `APP_URL` | Host env | Claim links in SMS and the SEP-24 wallet URL. |
 | A Zambian SEP-24 anchor domain | `ANCHOR_HOME_DOMAIN` | Real Airtel Money / MTN MoMo payout. Until then the test anchor is the sandbox. |
 | A host (Netlify site, or any Node host) | The host's dashboard | The public URL for the five pilot testers. |
